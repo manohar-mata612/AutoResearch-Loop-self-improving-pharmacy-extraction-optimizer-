@@ -1,0 +1,282 @@
+[
+  {
+    "id": "transcript_001",
+    "scenario": "Brand medication clearly in stock with quantity",
+    "transcript": "Thank you for calling CVS pharmacy on Boylston Street, how can I help you? Hi, I'm calling to check if you have Adderall 20 milligram in stock. Let me take a look here... yes, we do have Adderall 20 mg tablets. We've got about 45 tablets on hand right now. Would you like to transfer a prescription? No, just checking availability. Thank you. Alright, have a good day!",
+    "ground_truth": {
+      "medication": "Adderall",
+      "dosage": "20mg",
+      "in_stock": true,
+      "generic_available": false,
+      "generic_name": null,
+      "quantity": 45,
+      "notes": null
+    }
+  },
+  {
+    "id": "transcript_002",
+    "scenario": "Medication clearly out of stock",
+    "transcript": "Walgreens pharmacy, this is Marcus speaking. Hi Marcus, do you have Ozempic 1 milligram pens in stock? Oh, Ozempic... no, we've been out of that for about two weeks now. It's been really hard to get. We're not sure when our next shipment is coming in. You might want to try some of the independent pharmacies, they sometimes have better luck with it. Okay, thank you for letting me know. No problem, good luck!",
+    "ground_truth": {
+      "medication": "Ozempic",
+      "dosage": "1mg",
+      "in_stock": false,
+      "generic_available": false,
+      "generic_name": null,
+      "quantity": null,
+      "notes": "Out of stock for two weeks. Next shipment date unknown."
+    }
+  },
+  {
+    "id": "transcript_003",
+    "scenario": "Generic offered instead of brand name",
+    "transcript": "Thank you for calling Rite Aid pharmacy. Hi, I'm checking on Adderall 20 milligram availability. Uh let me check... so we don't have the brand name Adderall right now, but we do have the generic, amphetamine salts 20 mg. We have about 60 tablets left but we're expecting our next shipment of the brand on Thursday. Would the generic work for you? I'd need to check with my doctor. Okay, well we have the generic available right now if you need it. Thanks for the info!",
+    "ground_truth": {
+      "medication": "Adderall",
+      "dosage": "20mg",
+      "in_stock": true,
+      "generic_available": true,
+      "generic_name": "amphetamine salts",
+      "quantity": 60,
+      "notes": "Brand name not in stock. Generic available. Brand expected Thursday."
+    }
+  },
+  {
+    "id": "transcript_004",
+    "scenario": "Medication in stock but very limited quantity",
+    "transcript": "Hello, pharmacy department. Hi there, I'm looking for Vyvanse 50 milligram capsules. Do you have any? Vyvanse 50... let me look. Yeah, we have some but we're running really low. I think we only have like 8 or 9 capsules left. That probably wouldn't be enough for a full 30-day supply. We should be getting more in tomorrow or the day after. Do you want me to hold what we have? No that's okay, I'll call back. Alright, no worries.",
+    "ground_truth": {
+      "medication": "Vyvanse",
+      "dosage": "50mg",
+      "in_stock": true,
+      "generic_available": false,
+      "generic_name": null,
+      "quantity": 9,
+      "notes": "Very low stock, not enough for full 30-day supply. More expected in 1-2 days."
+    }
+  },
+  {
+    "id": "transcript_005",
+    "scenario": "Pharmacist puts caller on hold then answers",
+    "transcript": "CVS pharmacy, please hold. [hold music for 2 minutes] Thanks for holding, how can I help you? Hi, I'm calling to check if you have Concerta 36 milligram in stock. Concerta 36... bear with me one moment while I check the shelf... okay, yes we do have Concerta 36 mg. Looks like we have a decent supply, probably enough for a couple of fills. Great, thank you so much! You're welcome, bye.",
+    "ground_truth": {
+      "medication": "Concerta",
+      "dosage": "36mg",
+      "in_stock": true,
+      "generic_available": false,
+      "generic_name": null,
+      "quantity": null,
+      "notes": "Sufficient supply for multiple fills."
+    }
+  },
+  {
+    "id": "transcript_006",
+    "scenario": "Pharmacist transfers to another department",
+    "transcript": "Thank you for calling Walgreens. For the pharmacy, press 2. [beep] Pharmacy, this is Linda. Hi Linda, do you have Mounjaro 5 milligram in stock? Let me transfer you to our specialty counter, they handle the injectables. One moment. [transfer sound] Specialty pharmacy, this is David. Hi David, checking on Mounjaro 5 mg? Yeah we have it. We actually just got a shipment in yesterday. You'd need to have your doctor send over the prescription though. Do you know if your insurance covers it? I think so but I'm not sure. Okay well we have it in stock if you want to go ahead and get the prescription sent over. Thank you!",
+    "ground_truth": {
+      "medication": "Mounjaro",
+      "dosage": "5mg",
+      "in_stock": true,
+      "generic_available": false,
+      "generic_name": null,
+      "quantity": null,
+      "notes": "Available at specialty counter. New shipment arrived. Prescription needs to be sent. Insurance coverage uncertain."
+    }
+  },
+  {
+    "id": "transcript_007",
+    "scenario": "Pharmacist asks for prescription details first",
+    "transcript": "Pharmacy, how can I help? Hi, do you have Xanax 1 milligram? Are you an existing patient with us? No, I'm just checking if you have it in stock. I understand, but for controlled substances we need to verify a few things first. Do you have a valid prescription? Yes, my doctor prescribed it. Okay, and which doctor? Dr. Ramirez at Boston Medical. Alright, let me check... we do carry alprazolam 1 mg, which is the generic for Xanax. We should be able to fill it but you'd need to bring in the physical prescription. We can't accept call-ins for Schedule IV. Understood, thank you.",
+    "ground_truth": {
+      "medication": "Xanax",
+      "dosage": "1mg",
+      "in_stock": true,
+      "generic_available": true,
+      "generic_name": "alprazolam",
+      "quantity": null,
+      "notes": "Controlled substance. Physical prescription required, no call-ins for Schedule IV."
+    }
+  },
+  {
+    "id": "transcript_008",
+    "scenario": "Medication in stock but requires prescription transfer",
+    "transcript": "Good afternoon, Costco pharmacy. Hi, I'd like to check if you have Lisinopril 10 milligram. Lisinopril 10 mg, yes we have plenty of that in stock. That's a very common medication. Are you looking to transfer your prescription from another pharmacy? Yes, from the CVS on Tremont. Okay, we can handle that. We'll need the CVS pharmacy phone number and your date of birth to initiate the transfer. It usually takes about 24 hours. The medication itself is $4 for a 30-day supply with our membership. That's great, let me get you that information.",
+    "ground_truth": {
+      "medication": "Lisinopril",
+      "dosage": "10mg",
+      "in_stock": true,
+      "generic_available": false,
+      "generic_name": null,
+      "quantity": null,
+      "notes": "Prescription transfer needed from CVS. Takes 24 hours. $4 for 30-day supply with Costco membership."
+    }
+  },
+  {
+    "id": "transcript_009",
+    "scenario": "Multiple dosages discussed",
+    "transcript": "Hi, this is the pharmacy at Target. What can I help you with? I'm looking for Adderall and I'm not sure which strength my doctor wrote. Can you tell me what you have? Sure, let me check. So for Adderall immediate release we have the 10 mg and the 20 mg in stock. We're out of the 30 mg though, have been for a while. We also have the XR, the extended release, in 25 mg. We're out of everything else for the XR. So to summarize, 10 and 20 immediate release, 25 XR. Got it, I think it's the 20 mg. Great, we have that one.",
+    "ground_truth": {
+      "medication": "Adderall",
+      "dosage": "20mg",
+      "in_stock": true,
+      "generic_available": false,
+      "generic_name": null,
+      "quantity": null,
+      "notes": "10mg and 20mg IR in stock. 30mg IR out of stock. 25mg XR available. Other XR dosages out of stock."
+    }
+  },
+  {
+    "id": "transcript_010",
+    "scenario": "Pharmacist says they can order it but don't have it now",
+    "transcript": "Hello, Brooks pharmacy. Hi, checking on Wegovy 2.4 milligram pens. Wegovy... no, we don't currently have the 2.4 dose in stock. We do have the 1.7 if that helps. But I can order the 2.4 for you, it would probably come in by next Tuesday or Wednesday. Would you like me to put in an order? Not right now, I'm checking a few places first. No problem. If you decide you want us to order it, just call back. We'll need your prescription on file first though. Okay thanks.",
+    "ground_truth": {
+      "medication": "Wegovy",
+      "dosage": "2.4mg",
+      "in_stock": false,
+      "generic_available": false,
+      "generic_name": null,
+      "quantity": null,
+      "notes": "Not in stock but can be ordered. Expected arrival Tuesday/Wednesday. 1.7mg dose is available."
+    }
+  },
+  {
+    "id": "transcript_011",
+    "scenario": "Background noise and unclear audio artifacts in transcript",
+    "transcript": "Phar-- [static] --cy, h-how can I help? Hi, do you have Metformin 500 milligram? Met-- [background announcement: cleanup on aisle 7] --sorry, what was that? Metformin, 500 milligram tablets. Oh yeah, Metformin, we have tons of that. That's one of our most common [unintelligible] medications. We've probably got several hundred tablets. Do you want brand or gene-- [phone cuts out briefly] --ric? Either is fine. Okay well we have both. The generic is much cheap-- [static] --er obviously. Great, thank you! Mhmm, bye.",
+    "ground_truth": {
+      "medication": "Metformin",
+      "dosage": "500mg",
+      "in_stock": true,
+      "generic_available": true,
+      "generic_name": null,
+      "quantity": null,
+      "notes": "Common medication, large supply. Both brand and generic available. Generic is cheaper."
+    }
+  },
+  {
+    "id": "transcript_012",
+    "scenario": "Pharmacist gives a vague non-committal answer",
+    "transcript": "Pharmacy. Hi, I'm checking if you have Ritalin 10 milligram. Ritalin... hmm, I think we might have some? Let me look... I see something here but I'm not a hundred percent sure if it's the 10 or the 15. My pharmacist is on break right now and she'd know for sure. Can you call back in maybe 30 minutes? Or I can take your number and have her call you back. I'll just call back, thanks. Okay sorry I couldn't be more help. No worries, bye.",
+    "ground_truth": {
+      "medication": "Ritalin",
+      "dosage": "10mg",
+      "in_stock": null,
+      "generic_available": false,
+      "generic_name": null,
+      "quantity": null,
+      "notes": "Uncertain. Staff unsure of exact dosage in stock. Pharmacist unavailable. Suggested calling back in 30 minutes."
+    }
+  },
+  {
+    "id": "transcript_013",
+    "scenario": "Controlled substance with cautious pharmacist",
+    "transcript": "Good morning, pharmacy. Hi, I'm calling to check stock on Oxycodone 15 milligram. We don't give out stock information on controlled substances over the phone. That's our policy. You would need to bring in a valid prescription from your provider and we can check at that time. Is there anything else I can help with? I understand, that's all. Thank you. Have a good day.",
+    "ground_truth": {
+      "medication": "Oxycodone",
+      "dosage": "15mg",
+      "in_stock": null,
+      "generic_available": false,
+      "generic_name": null,
+      "quantity": null,
+      "notes": "Pharmacy policy: no stock information for controlled substances over phone. Must bring physical prescription."
+    }
+  },
+  {
+    "id": "transcript_014",
+    "scenario": "Pharmacist recommends calling back later",
+    "transcript": "CVS pharmacy, we're currently experiencing very high call volume. How can I help you quickly? Hi, just a quick stock check — do you have Zoloft 50 milligram? I honestly can't check right now, we're slammed. We've got a line of about 15 people. Can you call back after 3? We should be less busy then. I can also check for you then. Okay, I'll try back at 3. Sorry about that, it's just one of those days. No problem, thanks!",
+    "ground_truth": {
+      "medication": "Zoloft",
+      "dosage": "50mg",
+      "in_stock": null,
+      "generic_available": false,
+      "generic_name": null,
+      "quantity": null,
+      "notes": "Unable to check. Pharmacy very busy. Suggested calling back after 3 PM."
+    }
+  },
+  {
+    "id": "transcript_015",
+    "scenario": "Medication available at a different location",
+    "transcript": "Walgreens on Commonwealth Ave. Hi, do you have Eliquis 5 milligram? Let me check... no, unfortunately we're out of Eliquis right now. But I can see in our system that our Brookline location on Harvard Street has it in stock. They show 30-plus units. Do you want me to give you their number? Yes please! It's 617-555-0142. They close at 9 tonight. You might want to call ahead just to confirm since our system updates every few hours. Thank you so much! You're welcome.",
+    "ground_truth": {
+      "medication": "Eliquis",
+      "dosage": "5mg",
+      "in_stock": false,
+      "generic_available": false,
+      "generic_name": null,
+      "quantity": null,
+      "notes": "Out of stock at this location. Brookline location on Harvard St has 30+ units. Phone: 617-555-0142. Closes at 9 PM. System may not reflect real-time stock."
+    }
+  },
+  {
+    "id": "transcript_016",
+    "scenario": "Insurance question mixed into the stock check",
+    "transcript": "Hello, pharmacy. Hi, two questions — do you have Humira and does it need prior authorization with Blue Cross Blue Shield? Okay so Humira — yes we can order it, it's a specialty medication so we don't keep it on the shelf but we can have it here in about 2 business days. As for insurance, most Blue Cross plans do require a prior auth for Humira. Your doctor's office would need to submit that. Once it's approved, your copay depends on your specific plan but Humira also has a manufacturer copay card that can bring it down to as low as $5. Oh that's helpful. So I should call my doctor first? Yes, have them start the prior auth and send us the prescription. We'll handle the rest once it's approved. Great, thank you!",
+    "ground_truth": {
+      "medication": "Humira",
+      "dosage": null,
+      "in_stock": false,
+      "generic_available": false,
+      "generic_name": null,
+      "quantity": null,
+      "notes": "Specialty medication, not stocked on shelf. Can be ordered in 2 business days. BCBS likely requires prior authorization. Manufacturer copay card available ($5 minimum)."
+    }
+  },
+  {
+    "id": "transcript_017",
+    "scenario": "Pharmacist speaks fast with abbreviated language",
+    "transcript": "Pharmacy go ahead. Uh hi checking on Lexapro 10. Lexapro 10 yeah we got it, got the brand and the escitalopram, brand's gonna be more obviously, generic we got plenty, like over a hundred count. You want me to start a transfer or you just checking? Just checking. Cool yeah we're good on that one, anything else? No that's it. Alright take care.",
+    "ground_truth": {
+      "medication": "Lexapro",
+      "dosage": "10mg",
+      "in_stock": true,
+      "generic_available": true,
+      "generic_name": "escitalopram",
+      "quantity": 100,
+      "notes": "Both brand and generic available. Brand more expensive. Large generic supply."
+    }
+  },
+  {
+    "id": "transcript_018",
+    "scenario": "Multiple medications asked about in one call",
+    "transcript": "Hi, this is the pharmacy at Mass General Brigham. How can I help? Hi, I need to check on two medications. First, do you have Atorvastatin 40 milligram? And second, Amlodipine 5 milligram? Okay let me check both... Atorvastatin 40, yes we have that in stock, that's a very common statin. And Amlodipine 5, also yes, we have that too. Both generics, both very common. We've got plenty of both. You're looking at about a $10 copay for each with most insurance plans. Can I help with anything else? No that covers it, thanks! Great, have a good day.",
+    "ground_truth": {
+      "medication": "Atorvastatin",
+      "dosage": "40mg",
+      "in_stock": true,
+      "generic_available": false,
+      "generic_name": null,
+      "quantity": null,
+      "notes": "Common statin, large supply. Approx $10 copay. Amlodipine 5mg also in stock at same pharmacy."
+    }
+  },
+  {
+    "id": "transcript_019",
+    "scenario": "Out of stock expressed with indirect polite language",
+    "transcript": "Thanks for calling Rite Aid pharmacy. Hi, I'm looking for Ozempic 0.5 milligram starter pens. Oh gosh, Ozempic has been such a tough one. We've had a lot of people asking. Unfortunately we haven't been able to get any from our supplier for quite some time now. I wish I had better news for you. We're on a waitlist with the distributor but honestly it could be weeks. I hate to say it but you might have better luck with some of the compounding pharmacies, though I know that's not quite the same thing. I'm sorry I can't be more helpful. That's okay, I appreciate you checking. Of course, good luck out there.",
+    "ground_truth": {
+      "medication": "Ozempic",
+      "dosage": "0.5mg",
+      "in_stock": false,
+      "generic_available": false,
+      "generic_name": null,
+      "quantity": null,
+      "notes": "Ongoing supply shortage. On distributor waitlist, could be weeks. Suggested compounding pharmacies as alternative."
+    }
+  },
+  {
+    "id": "transcript_020",
+    "scenario": "Very short call with minimal information",
+    "transcript": "Pharmacy. Hi, Metoprolol 25 mg, do you have it? Yep. Okay thanks bye. Bye.",
+    "ground_truth": {
+      "medication": "Metoprolol",
+      "dosage": "25mg",
+      "in_stock": true,
+      "generic_available": false,
+      "generic_name": null,
+      "quantity": null,
+      "notes": null
+    }
+  }
+]

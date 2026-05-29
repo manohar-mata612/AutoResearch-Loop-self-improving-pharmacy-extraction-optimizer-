@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoResearch Loop — Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: #06080d; color: #e2e8f0; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0f1219; }
+    ::-webkit-scrollbar-thumb { background: #2d3748; border-radius: 3px; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes spin { to{transform:rotate(360deg)} }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+
+const API = window.location.origin;
+
+async function api(path) {
+  try {
+    const r = await fetch(`${API}${path}`);
+    return await r.json();
+  } catch { return null; }
+}
+
+/* ── Sparkline ── */
+function Spark({ data, w = 220, h = 44, color = "#10b981" }) {
+  if (!data || data.length < 2) return null;
+  const mn = Math.min(...data), mx = Math.max(...data), rng = mx - mn || 1;
+  const pts = data.map((v, i) => `${(i/(data.length-1))*w},${h-((v-mn)/rng)*(h-6)-3}`).join(" ");
+  const last = data[data.length-1];
+  const ly = h-((last-mn)/rng)*(h-6)-3;
+  return React.createElement("svg", {width:w, height:h, style:{display:"block"}},
+    React.createElement("polyline", {fill:"none", stroke:color, strokeWidth:"2", strokeLinejoin:"round", points:pts}),
+    React.createElement("circle", {cx:w, cy:ly, r:"3", fill:color})
+  );
+}
+
+/* ── Big Score Chart ── */
+function ScoreChart({ scores, bests, statuses }) {
+  if (!scores.length) return React.createElement("div", {style:{color:"#4a5568",padding:30,textAlign:"center"}}, "No data yet — run the loop first");
+  const W=700,H=260,P={t:24,r:24,b:36,l:56};
+  const iw=W-P.l-P.r, ih=H-P.t-P.b;
+  const all = [...scores,...bests];
+  const mn=Math.min(...all)-0.02, mx=Math.max(...all)+0.02, rng=mx-mn||1;
+  const x=i=>P.l+(i/Math.max(scores.length-1,1))*iw;
+  const y=v=>P.t+ih-((v-mn)/rng)*ih;
+
+  const bestLine = bests.map((v,i)=>`${x(i)},${y(v)}`).join(" ");
+
+  const gridLines = [0,.25,.5,.75,1].map(f => mn+f*rng);
+
+  return React.createElement("svg", {viewBox:`0 0 ${W} ${H}`, style:{width:"100%",maxWidth:700}},
+    gridLines.map((v,i) => React.createElement("g", {key:i},
+      React.createElement("line", {x1:P.l,y1:y(v),x2:W-P.r,y2:y(v),stroke:"#1a2332",strokeWidth:"1"}),
+      React.createElement("text", {x:P.l-10,y:y(v)+4,textAnchor:"end",fill:"#4a5568",fontSize:"11",fontFamily:"'JetBrains Mono'"}, v.toFixed(2))
+    )),
+    React.createElement("polyline", {fill:"none",stroke:"#10b981",strokeWidth:"2.5",strokeLinejoin:"round",points:bestLine,strokeDasharray:"none"}),
+    scores.map((s,i) => React.createElement("circle", {key:i,cx:x(i),cy:y(s),r:"5",
+      fill:statuses[i]==="kept"?"#10b981":"#ef4444",stroke:"#06080d",strokeWidth:"2",style:{cursor:"pointer"}})),
+    React.createElement("text", {x:W/2,y:H-6,textAnchor:"middle",fill:"#4a5568",fontSize:"11"}, "Iteration"),
+    React.createElement("text", {x:14,y:H/2,textAnchor:"middle",fill:"#4a5568",fontSize:"11",transform:`rotate(-90,14,${H/2})`}, "Score")
+  );
+}
+
+/* ── Field Bars ── */
+function FieldBars({ data }) {
+  if (!data) return null;
+  const sorted = Object.entries(data).sort((a,b)=>a[1]-b[1]);
+  return React.createElement("div", {style:{display:"flex",flexDirection:"column",gap:8}},
+    sorted.map(([f,v]) =>
+      React.createElement("div", {key:f, style:{display:"flex",alignItems:"center",gap:12}},
+        React.createElement("span", {style:{width:140,fontSize:12,color:"#94a3b8",textAlign:"right",fontFamily:"'JetBrains Mono'"}}, f),
+        React.createElement("div", {style:{flex:1,height:18,background:"#111827",borderRadius:4,overflow:"hidden",position:"relative"}},
+          React.createElement("div", {style:{width:`${v*100}%`,height:"100%",borderRadius:4,
+            background:v>.8?"linear-gradient(90deg,#059669,#10b981)":v>.5?"linear-gradient(90deg,#d97706,#f59e0b)":"linear-gradient(90deg,#dc2626,#ef4444)",
+            transition:"width .6s ease"}}),
+        ),
+        React.createElement("span", {style:{width:48,fontSize:13,color:"#e2e8f0",fontFamily:"'JetBrains Mono'",fontWeight:600}}, `${(v*100).toFixed(0)}%`)
+      )
+    )
+  );
+}
+
+/* ── Stat Card ── */
+function Stat({ value, label, color = "#f1f5f9", sub }) {
+  return React.createElement("div", {style:{background:"#0c1018",border:"1px solid #1e293b",borderRadius:12,padding:"20px 22px",animation:"fadeUp .4s ease"}},
+    React.createElement("div", {style:{fontSize:32,fontWeight:800,color,fontFamily:"'JetBrains Mono'",letterSpacing:"-0.04em"}}, value),
+    React.createElement("div", {style:{fontSize:11,color:"#64748b",marginTop:4,textTransform:"uppercase",letterSpacing:"0.08em",fontWeight:600}}, label),
+    sub && React.createElement("div", {style:{fontSize:11,color:"#475569",marginTop:4}}, sub)
+  );
+}
+
+/* ── Tabs ── */
+const TABS = [
+  {id:"monitor",label:"Live Monitor"},
+  {id:"history",label:"Experiments"},
+  {id:"transcripts",label:"Transcripts"},
+  {id:"prompts",label:"Prompts"},
+  {id:"memory",label:"Memory"},
+];
+
+/* ── Main App ── */
+function App() {
+  const [tab, setTab] = useState("monitor");
+  const [status, setStatus] = useState(null);
+  const [iters, setIters] = useState([]);
+  const [scores, setScores] = useState([]);
+  const [skills, setSkills] = useState([]);
+  const [aps, setAps] = useState([]);
+  const [insights, setInsights] = useState({});
+  const [trends, setTrends] = useState([]);
+  const [selIter, setSelIter] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [promptA, setPromptA] = useState("");
+  const [promptB, setPromptB] = useState("");
+  const [pIterA, setPIterA] = useState("");
+  const [pIterB, setPIterB] = useState("");
+
+  const refresh = useCallback(async () => {
+    const [st,it,sc,sk,ap,ins,tr] = await Promise.all([
+      api("/api/status"), api("/api/iterations"), api("/api/scores"),
+      api("/api/memory/skills"), api("/api/memory/anti-patterns"),
+      api("/api/memory/insights"), api("/api/memory/trends"),
+    ]);
+    if(st) setStatus(st); if(it) setIters(it); if(sc) setScores(sc);
+    if(sk) setSkills(sk); if(ap) setAps(ap); if(ins) setInsights(ins); if(tr) setTrends(tr);
+  }, []);
+
+  useEffect(() => { refresh(); const t=setInterval(refresh,3000); return ()=>clearInterval(t); }, [refresh]);
+
+  const loadDetail = async(n) => { setSelIter(n); const d=await api(`/api/iterations/${n}`); if(d) setDetail(d); };
+  const loadPrompt = async(n, setter) => { const d=await api(`/api/prompt/${n}`); if(d?.prompt) setter(d.prompt); };
+
+  const run = status?.run_info;
+  const isRunning = run?.status === "running";
+  const latest = iters[iters.length-1];
+  const sVals = scores.map(s=>s.score);
+  const bVals = scores.map(s=>s.best_score);
+  const stVals = scores.map(s=>s.status);
+  const kept = iters.filter(i=>i.status==="kept").length;
+  const reverted = iters.filter(i=>i.status==="reverted").length;
+  const improvement = run ? ((run.final_score||0)-(run.start_score||0)) : 0;
+
+  const card = {background:"#0c1018",border:"1px solid #1e293b",borderRadius:12,padding:"22px 24px"};
+
+  return React.createElement("div", {style:{minHeight:"100vh",background:"#06080d"}},
+
+    /* Header */
+    React.createElement("header", {style:{padding:"18px 32px",borderBottom:"1px solid #141c2a",display:"flex",justifyContent:"space-between",alignItems:"center",background:"linear-gradient(180deg,#0a0e17,#06080d)"}},
+      React.createElement("div", {style:{display:"flex",alignItems:"center",gap:14}},
+        React.createElement("div", {style:{width:40,height:40,borderRadius:10,background:"linear-gradient(135deg,#10b981,#059669)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,fontWeight:700,color:"#000"}}, "⟳"),
+        React.createElement("div", null,
+          React.createElement("div", {style:{fontWeight:800,fontSize:18,color:"#f8fafc",letterSpacing:"-0.02em"}}, "AutoResearch Loop"),
+          React.createElement("div", {style:{fontSize:12,color:"#475569",marginTop:1}}, "Pharmacy Extraction Optimizer"),
+        ),
+      ),
+      React.createElement("div", {style:{display:"flex",alignItems:"center",gap:10}},
+        isRunning && React.createElement("div", {style:{width:8,height:8,borderRadius:"50%",background:"#10b981",animation:"pulse 1.5s infinite"}}),
+        React.createElement("span", {style:{fontSize:12,fontFamily:"'JetBrains Mono'",fontWeight:600,
+          color:isRunning?"#10b981":run?.status==="completed"?"#64748b":"#475569",
+          padding:"4px 12px",borderRadius:20,background:isRunning?"rgba(16,185,129,.1)":"rgba(100,116,139,.08)",
+          border:`1px solid ${isRunning?"rgba(16,185,129,.2)":"#1e293b"}`
+        }}, isRunning?"RUNNING":run?.status==="completed"?"COMPLETED":"WAITING"),
+      ),
+    ),
+
+    /* Tabs */
+    React.createElement("nav", {style:{display:"flex",gap:0,borderBottom:"1px solid #141c2a",padding:"0 32px",background:"#080b12"}},
+      TABS.map(t => React.createElement("button", {key:t.id, onClick:()=>setTab(t.id), style:{
+        padding:"14px 20px",background:"none",border:"none",cursor:"pointer",fontSize:13,fontWeight:tab===t.id?700:500,
+        color:tab===t.id?"#10b981":"#64748b",borderBottom:tab===t.id?"2px solid #10b981":"2px solid transparent",
+        fontFamily:"'Inter'",transition:"all .2s"}}, t.label)),
+    ),
+
+    /* Content */
+    React.createElement("main", {style:{padding:"28px 32px",maxWidth:1200,margin:"0 auto"}},
+
+      /* ── MONITOR ── */
+      tab==="monitor" && React.createElement("div", null,
+        React.createElement("div", {style:{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:14,marginBottom:24}},
+          React.createElement(Stat, {value:run?.start_score?.toFixed(4)||"—",label:"Start Score",color:"#94a3b8"}),
+          React.createElement(Stat, {value:(run?.final_score||latest?.best_score)?.toFixed(4)||"—",label:"Best Score",color:"#10b981"}),
+          React.createElement(Stat, {value:iters.length||"0",label:"Iterations",sub:run?.status==="completed"?"done":"running"}),
+          React.createElement(Stat, {value:kept,label:"Kept",color:"#10b981"}),
+          React.createElement(Stat, {value:reverted,label:"Reverted",color:"#ef4444"}),
+        ),
+
+        React.createElement("div", {style:{...card,marginBottom:20}},
+          React.createElement("div", {style:{fontSize:14,fontWeight:700,color:"#e2e8f0",marginBottom:16}}, "Score Progression"),
+          React.createElement(ScoreChart, {scores:sVals,bests:bVals,statuses:stVals}),
+          React.createElement("div", {style:{display:"flex",gap:20,marginTop:12,fontSize:12,color:"#64748b"}},
+            React.createElement("span", null, "● ", React.createElement("span",{style:{color:"#10b981"}},"Kept")),
+            React.createElement("span", null, "● ", React.createElement("span",{style:{color:"#ef4444"}},"Reverted")),
+            React.createElement("span", null, "━ ", React.createElement("span",{style:{color:"#10b981"}},"Best Score Line")),
+          ),
+        ),
+
+        latest?.field_accuracy && React.createElement("div", {style:{...card,marginBottom:20}},
+          React.createElement("div", {style:{fontSize:14,fontWeight:700,color:"#e2e8f0",marginBottom:16}}, "Field Accuracy"),
+          React.createElement(FieldBars, {data:latest.field_accuracy}),
+        ),
+
+        React.createElement("div", {style:card},
+          React.createElement("div", {style:{fontSize:14,fontWeight:700,color:"#e2e8f0",marginBottom:16}}, "Iteration Log"),
+          React.createElement("div", {style:{maxHeight:300,overflowY:"auto"}},
+            [...iters].reverse().map(it =>
+              React.createElement("div", {key:it.iteration, style:{display:"flex",alignItems:"center",gap:14,padding:"10px 0",borderBottom:"1px solid #141c2a",fontSize:13}},
+                React.createElement("span", {style:{color:"#475569",width:44,fontFamily:"'JetBrains Mono'",fontWeight:600}}, `#${it.iteration}`),
+                React.createElement("span", {style:{color:"#e2e8f0",width:70,fontFamily:"'JetBrains Mono'",fontWeight:600}}, it.score?.toFixed(4)),
+                React.createElement("span", {style:{width:65,fontFamily:"'JetBrains Mono'",fontSize:12,fontWeight:600,
+                  color:it.score_delta>0?"#10b981":it.score_delta<0?"#ef4444":"#475569"}}, `${it.score_delta>0?"+":""}${it.score_delta?.toFixed(4)}`),
+                React.createElement("span", {style:{fontSize:10,padding:"3px 10px",borderRadius:12,fontWeight:700,
+                  background:it.status==="kept"?"rgba(16,185,129,.12)":"rgba(239,68,68,.1)",
+                  color:it.status==="kept"?"#10b981":"#ef4444"}}, it.status==="kept"?"KEPT":"REVERTED"),
+                React.createElement("span", {style:{color:"#94a3b8",flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}, it.mutation_description),
+                React.createElement("span", {style:{color:"#475569",fontSize:11,fontFamily:"'JetBrains Mono'"}}, `${it.duration_seconds?.toFixed(0)}s`),
+              )
+            ),
+            iters.length===0 && React.createElement("div", {style:{color:"#475569",fontStyle:"italic",padding:16}}, "Waiting for loop to start..."),
+          ),
+        ),
+      ),
+
+      /* ── HISTORY ── */
+      tab==="history" && React.createElement("div", {style:{display:"grid",gridTemplateColumns:"280px 1fr",gap:20}},
+        React.createElement("div", {style:{...card,maxHeight:600,overflowY:"auto"}},
+          React.createElement("div", {style:{fontSize:14,fontWeight:700,color:"#e2e8f0",marginBottom:14}}, "Iterations"),
+          iters.map(it =>
+            React.createElement("div", {key:it.iteration, onClick:()=>loadDetail(it.iteration), style:{
+              padding:"10px 14px",borderRadius:8,cursor:"pointer",marginBottom:4,transition:"all .15s",
+              background:selIter===it.iteration?"#141c2a":"transparent",
+              border:selIter===it.iteration?"1px solid #2d3748":"1px solid transparent",
+              display:"flex",justifyContent:"space-between",alignItems:"center"}},
+              React.createElement("div", {style:{display:"flex",alignItems:"center",gap:10}},
+                React.createElement("span", {style:{fontFamily:"'JetBrains Mono'",fontSize:12,color:"#64748b",fontWeight:600}}, `#${it.iteration}`),
+                React.createElement("span", {style:{fontSize:9,padding:"2px 8px",borderRadius:10,fontWeight:700,
+                  background:it.status==="kept"?"rgba(16,185,129,.12)":"rgba(239,68,68,.1)",
+                  color:it.status==="kept"?"#10b981":"#ef4444"}}, it.status==="kept"?"✓":"✗"),
+              ),
+              React.createElement("span", {style:{fontFamily:"'JetBrains Mono'",fontSize:13,color:"#e2e8f0",fontWeight:600}}, it.score?.toFixed(4)),
+            )
+          ),
+        ),
+        React.createElement("div", {style:card},
+          detail ? React.createElement("div", null,
+            React.createElement("div", {style:{fontSize:20,fontWeight:800,color:"#f8fafc",marginBottom:4}}, `Iteration #${detail.iteration}`),
+            React.createElement("div", {style:{fontSize:11,color:"#475569",marginBottom:20}}, detail.timestamp),
+            React.createElement("div", {style:{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:14,marginBottom:24}},
+              React.createElement(Stat, {value:detail.score?.toFixed(4),label:"Score",color:"#e2e8f0"}),
+              React.createElement(Stat, {value:`${detail.score_delta>0?"+":""}${detail.score_delta?.toFixed(4)}`,label:"Delta",
+                color:detail.status==="kept"?"#10b981":"#ef4444"}),
+              React.createElement(Stat, {value:`${detail.duration_seconds?.toFixed(0)}s`,label:"Duration",color:"#94a3b8"}),
+            ),
+            React.createElement("div", {style:{marginBottom:18}},
+              React.createElement("div", {style:{fontSize:11,color:"#64748b",textTransform:"uppercase",fontWeight:700,marginBottom:6,letterSpacing:".06em"}}, "Mutation"),
+              React.createElement("div", {style:{fontSize:14,color:"#e2e8f0",lineHeight:1.6,background:"#080b12",borderRadius:8,padding:14,border:"1px solid #141c2a"}}, detail.mutation_description),
+            ),
+            React.createElement("div", {style:{marginBottom:18}},
+              React.createElement("div", {style:{fontSize:11,color:"#64748b",textTransform:"uppercase",fontWeight:700,marginBottom:6,letterSpacing:".06em"}}, "Target Weakness"),
+              React.createElement("div", {style:{fontSize:13,color:"#94a3b8"}}, detail.target_weakness),
+            ),
+            detail.field_accuracy && React.createElement("div", null,
+              React.createElement("div", {style:{fontSize:11,color:"#64748b",textTransform:"uppercase",fontWeight:700,marginBottom:10,letterSpacing:".06em"}}, "Field Accuracy"),
+              React.createElement(FieldBars, {data:detail.field_accuracy}),
+            ),
+          ) : React.createElement("div", {style:{color:"#475569",textAlign:"center",padding:60,fontSize:14}}, "← Select an iteration"),
+        ),
+      ),
+
+      /* ── TRANSCRIPTS ── */
+      tab==="transcripts" && React.createElement("div", {style:card},
+        React.createElement("div", {style:{fontSize:14,fontWeight:700,color:"#e2e8f0",marginBottom:18}}, "Transcript Score Trends"),
+        trends.length > 0 ? React.createElement("div", {style:{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280,1fr))",gap:14}},
+          trends.map(t =>
+            React.createElement("div", {key:t.transcript_id, style:{
+              background:"#080b12",borderRadius:10,padding:16,
+              border:`1px solid ${t.trend==="stuck"?"#7f1d1d":t.trend==="improving"?"#064e3b":"#1e293b"}`}},
+              React.createElement("div", {style:{display:"flex",justifyContent:"space-between",marginBottom:10}},
+                React.createElement("span", {style:{fontFamily:"'JetBrains Mono'",fontSize:12,color:"#e2e8f0",fontWeight:600}}, t.transcript_id),
+                React.createElement("span", {style:{fontSize:10,padding:"2px 10px",borderRadius:12,fontWeight:700,
+                  background:t.trend==="improving"?"rgba(16,185,129,.12)":t.trend==="stuck"?"rgba(239,68,68,.1)":"rgba(100,116,139,.1)",
+                  color:t.trend==="improving"?"#10b981":t.trend==="stuck"?"#ef4444":"#64748b"}}, t.trend),
+              ),
+              React.createElement(Spark, {data:t.scores, w:240, h:36,
+                color:t.trend==="improving"?"#10b981":t.trend==="stuck"?"#ef4444":"#64748b"}),
+              React.createElement("div", {style:{display:"flex",justifyContent:"space-between",marginTop:8,fontSize:11,color:"#64748b",fontFamily:"'JetBrains Mono'"}},
+                React.createElement("span", null, `avg: ${t.avg_score?.toFixed(2)}`),
+                React.createElement("span", null, `${t.min_score?.toFixed(2)} – ${t.max_score?.toFixed(2)}`),
+              ),
+            )
+          ),
+        ) : React.createElement("div", {style:{color:"#475569",fontStyle:"italic",padding:20}}, "No trend data yet. Run more iterations."),
+      ),
+
+      /* ── PROMPTS ── */
+      tab==="prompts" && React.createElement("div", {style:card},
+        React.createElement("div", {style:{fontSize:14,fontWeight:700,color:"#e2e8f0",marginBottom:16}}, "Compare Prompts"),
+        React.createElement("div", {style:{display:"flex",gap:14,marginBottom:20,alignItems:"center"}},
+          React.createElement("select", {value:pIterA,
+            onChange:e=>{setPIterA(e.target.value);if(e.target.value)loadPrompt(e.target.value,setPromptA);},
+            style:{background:"#111827",color:"#e2e8f0",border:"1px solid #2d3748",borderRadius:8,padding:"10px 14px",fontSize:13,fontFamily:"'Inter'",minWidth:220}},
+            React.createElement("option", {value:""}, "Select iteration A"),
+            iters.map(it=>React.createElement("option",{key:it.iteration,value:it.iteration}, `#${it.iteration} — ${it.score?.toFixed(4)} (${it.status})`)),
+          ),
+          React.createElement("span", {style:{color:"#475569",fontWeight:700,fontSize:16}}, "vs"),
+          React.createElement("select", {value:pIterB,
+            onChange:e=>{setPIterB(e.target.value);if(e.target.value)loadPrompt(e.target.value,setPromptB);},
+            style:{background:"#111827",color:"#e2e8f0",border:"1px solid #2d3748",borderRadius:8,padding:"10px 14px",fontSize:13,fontFamily:"'Inter'",minWidth:220}},
+            React.createElement("option", {value:""}, "Select iteration B"),
+            iters.map(it=>React.createElement("option",{key:it.iteration,value:it.iteration}, `#${it.iteration} — ${it.score?.toFixed(4)} (${it.status})`)),
+          ),
+        ),
+        React.createElement("div", {style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}},
+          [["A",pIterA,promptA],["B",pIterB,promptB]].map(([lbl,iter,txt]) =>
+            React.createElement("div", {key:lbl, style:{background:"#080b12",borderRadius:10,padding:18,border:"1px solid #141c2a",minHeight:250}},
+              React.createElement("div", {style:{fontSize:11,color:"#64748b",textTransform:"uppercase",fontWeight:700,marginBottom:10,letterSpacing:".06em"}},
+                iter ? `Iteration #${iter}` : `Select iteration ${lbl}`),
+              React.createElement("pre", {style:{fontSize:12,color:"#cbd5e1",whiteSpace:"pre-wrap",fontFamily:"'JetBrains Mono'",lineHeight:1.7,maxHeight:450,overflowY:"auto"}}, txt||""),
+            )
+          ),
+        ),
+      ),
+
+      /* ── MEMORY ── */
+      tab==="memory" && React.createElement("div", null,
+        React.createElement("div", {style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:20,marginBottom:20}},
+          /* Skills */
+          React.createElement("div", {style:card},
+            React.createElement("div", {style:{fontSize:14,fontWeight:700,color:"#10b981",marginBottom:16}}, `Learned Skills (${skills.length})`),
+            skills.length > 0 ? skills.map((s,i) =>
+              React.createElement("div", {key:i, style:{background:"#080b12",borderRadius:10,padding:14,marginBottom:10,borderLeft:"3px solid #10b981"}},
+                React.createElement("div", {style:{fontSize:13,fontWeight:700,color:"#e2e8f0",marginBottom:4}}, s.name),
+                React.createElement("div", {style:{fontSize:11,color:"#64748b",marginBottom:2}}, `Trigger: ${s.trigger}`),
+                React.createElement("div", {style:{fontSize:11,color:"#64748b"}},
+                  `+${s.score_delta?.toFixed(2)} at iter ${s.discovered_at} · reused ${s.times_reused}x · ${(s.success_rate*100).toFixed(0)}% success`),
+              )
+            ) : React.createElement("div", {style:{color:"#475569",fontStyle:"italic"}}, "No skills learned yet"),
+          ),
+          /* Anti-patterns */
+          React.createElement("div", {style:card},
+            React.createElement("div", {style:{fontSize:14,fontWeight:700,color:"#ef4444",marginBottom:16}}, `Anti-Patterns (${aps.length})`),
+            aps.length > 0 ? aps.map((a,i) =>
+              React.createElement("div", {key:i, style:{background:"#080b12",borderRadius:10,padding:14,marginBottom:10,
+                borderLeft:`3px solid ${a.severity==="strong"?"#ef4444":"#f59e0b"}`}},
+                React.createElement("div", {style:{display:"flex",justifyContent:"space-between"}},
+                  React.createElement("span", {style:{fontSize:13,color:"#e2e8f0"}}, a.description),
+                  React.createElement("span", {style:{fontSize:10,fontWeight:700,
+                    color:a.severity==="strong"?"#ef4444":"#f59e0b"}}, a.severity==="strong"?"🚫 STRONG":"⚠️ MILD"),
+                ),
+                React.createElement("div", {style:{fontSize:11,color:"#64748b",marginTop:4}},
+                  `Failed ${a.times_failed}x in iterations ${a.failed_iterations?.join(", ")}`),
+              )
+            ) : React.createElement("div", {style:{color:"#475569",fontStyle:"italic"}}, "No anti-patterns yet"),
+          ),
+        ),
+        /* Insights */
+        React.createElement("div", {style:card},
+          React.createElement("div", {style:{fontSize:14,fontWeight:700,color:"#e2e8f0",marginBottom:16}}, "Long-Term Insights"),
+          insights.field_difficulty && React.createElement("div", {style:{marginBottom:20}},
+            React.createElement("div", {style:{fontSize:11,color:"#64748b",textTransform:"uppercase",fontWeight:700,marginBottom:10,letterSpacing:".06em"}}, "Field Difficulty"),
+            React.createElement(FieldBars, {data:insights.field_difficulty.data}),
+          ),
+          insights.mutation_categories && React.createElement("div", null,
+            React.createElement("div", {style:{fontSize:11,color:"#64748b",textTransform:"uppercase",fontWeight:700,marginBottom:10,letterSpacing:".06em"}}, "Mutation Category Performance"),
+            React.createElement("div", {style:{display:"flex",flexWrap:"wrap",gap:10}},
+              Object.entries(insights.mutation_categories.data).map(([cat,c]) => {
+                const t=c.kept+c.reverted, r=t>0?c.kept/t:0;
+                return React.createElement("div", {key:cat, style:{background:"#080b12",borderRadius:8,padding:"10px 16px",border:"1px solid #141c2a"}},
+                  React.createElement("span", {style:{color:"#e2e8f0",fontWeight:700,fontSize:13}}, cat),
+                  React.createElement("span", {style:{color:"#64748b",marginLeft:10,fontSize:12}}, `${c.kept}✓ ${c.reverted}✗`),
+                  React.createElement("span", {style:{color:r>.5?"#10b981":"#ef4444",marginLeft:10,fontSize:12,fontWeight:700}}, `${(r*100).toFixed(0)}%`),
+                );
+              }),
+            ),
+          ),
+          Object.keys(insights).length===0 && React.createElement("div", {style:{color:"#475569",fontStyle:"italic"}}, "No insights yet"),
+
+          /* Memory stats */
+          status?.memory_stats && React.createElement("div", {style:{marginTop:20,padding:"16px 0",borderTop:"1px solid #141c2a"}},
+            React.createElement("div", {style:{fontSize:11,color:"#64748b",textTransform:"uppercase",fontWeight:700,marginBottom:10,letterSpacing:".06em"}}, "Memory Stats"),
+            React.createElement("div", {style:{display:"flex",gap:28,fontSize:13}},
+              Object.entries(status.memory_stats).map(([k,v]) =>
+                React.createElement("div", {key:k},
+                  React.createElement("span", {style:{color:"#64748b"}}, `${k.replace(/_/g," ")}: `),
+                  React.createElement("span", {style:{color:"#e2e8f0",fontFamily:"'JetBrains Mono'",fontWeight:700}}, v),
+                )
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+ReactDOM.render(React.createElement(App), document.getElementById("root"));
+</script>
+</body>
+</html>

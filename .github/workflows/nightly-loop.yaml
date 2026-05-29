@@ -1,0 +1,66 @@
+name: Nightly AutoResearch Loop
+
+on:
+  # Runs every night at midnight EST (5 AM UTC)
+  schedule:
+    - cron: '0 5 * * *'
+  
+  # Allow manual trigger from GitHub UI
+  workflow_dispatch:
+    inputs:
+      max_iterations:
+        description: 'Max iterations to run'
+        required: false
+        default: '30'
+
+jobs:
+  run-loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore previous results
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: loop-results
+          path: results/
+
+      - name: Run AutoResearch Loop
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python run.py \
+            --max-iterations ${{ github.event.inputs.max_iterations || '30' }} \
+            --time-limit 7200
+
+      - name: Save results as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: loop-results
+          path: |
+            results/experiments.db
+            results/best_prompt.txt
+          retention-days: 90
+          overwrite: true
+
+      - name: Commit results to repo
+        if: success()
+        run: |
+          git config user.name "AutoResearch Bot"
+          git config user.email "bot@autoresearch.local"
+          git add -f results/experiments.db results/best_prompt.txt
+          git diff --staged --quiet || git commit -m "Nightly loop: $(date +'%Y-%m-%d')"
+          git push || echo "Push failed — results saved as artifact"

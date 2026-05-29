@@ -1,0 +1,15 @@
+Extract medication information from the following pharmacy call transcript.
+
+Return a JSON object with these fields:
+- medication: the medication name
+- dosage: the dosage mentioned
+- in_stock: true or false
+- generic_available: true or false
+- generic_name: the generic name if mentioned, otherwise null
+- quantity: number of tablets/units available if mentioned, otherwise null
+- notes: any other relevant information, otherwise null
+
+Transcript:
+{transcript}
+
+Return ONLY the JSON object, no other text.
